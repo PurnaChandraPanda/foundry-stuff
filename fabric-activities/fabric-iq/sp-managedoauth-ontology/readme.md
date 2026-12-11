@@ -3,6 +3,7 @@
 Activties are planned for local or prompt agents into Fabric Ontology via Fabric IQ MCP - with Managed UserEntraToken as remote tool auth type. Any authenticated user would start agent on client side. The authentication flow would be like following.
 
 ```text
+SP user -> local agent -> MCP Tool -> Fabric ontology
 SP user -> local agent -> Foundry toolbox -> UserEntraToken (delegated via PMI) -> Fabric ontology
 SP user -> Foundry prompt agent -> Fabric IQ tool -> UserEntraToken (delegated via PMI) -> Fabric ontology
 ```
