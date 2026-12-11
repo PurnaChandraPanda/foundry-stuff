@@ -28,12 +28,13 @@ SERVER_URL = resolve_server_url()
 # The model only calls the tool when it recognizes the question as a data question,
 # so name the domain explicitly rather than saying "use tools when helpful".
 INSTRUCTIONS = (
-    "You have access to a Fabric IQ ontology. "
-    "Use list_ontology_entities and list_ontology_rules to return entity metadata, "
-    "properties, relationships, and backing-table bindings. "
-    "Do not calculate totals or report distinct values unless a tool explicitly "
-    "returns backing-table rows."
-)
+        "Use ask_ontology for business-data questions, including counts, "
+        "sums, filters and joins. Use metadata tools for schema discovery when needed."
+        "Accept query results and computed aggregates returned by "
+        "ask_ontology as evidence; raw rows are not required."
+        "Never infer totals from metadata. Report tool errors explicitly "
+        "rather than inventing results."
+    )
 
 
 def create_fabric_iq_prompt_agent(project: AIProjectClient, connection_id: str):

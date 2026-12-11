@@ -67,11 +67,7 @@ USER_PROMPT = (
     # "What are the ontology properties and backing-table bindings for dim_customer, "
     # "including CustomerSegment"
     
-    "Call ask_ontology to read the data bound to dim_customer. "
-    "Return up to five distinct non-blank values of CustomerSegment. "
-    "Do not return column definitions or infer values from schema. "
-    "If the tool fails, report its error rather than saying no data exists."
-    "what are top customer sales reports about"
+    "What is the sum of Quantity across all shipment records? Distinguish units from shipment count."
 
 
     # "List the movies with the highest ratings from MovieRating, showing film, year, and rating, sorted by rating descending."

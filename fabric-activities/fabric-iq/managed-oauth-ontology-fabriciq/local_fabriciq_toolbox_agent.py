@@ -20,7 +20,7 @@ from agent_framework.foundry import FoundryChatClient, FoundryToolbox
 from azure.ai.projects import AIProjectClient
 from azure.core.exceptions import ResourceNotFoundError
 from azure.identity import AzureCliCredential
-from mcp.shared.exceptions import McpError
+from mcp.shared.exceptions import MCPError
 
 from fabric_iq_config import toolbox_mcp_url
 from fabric_iq_oauth import CONSENT_GUIDANCE, load_environment, report_oauth_error, required_env
@@ -87,17 +87,21 @@ async def run_agent(credential: AzureCliCredential, version: str, query: str) ->
     print(f"Toolbox: {TOOLBOX_NAME} (version={version})")
     print(f"Toolbox MCP endpoint: {url}")
 
-    async with FoundryToolbox(credential, url=url) as toolbox_tool:
+    async with FoundryToolbox(credential, url=url,
+                              tool_result_content="content_only",
+                              request_timeout=180, timeout=180) as toolbox_tool:
         names = [tool.name for tool in toolbox_tool.functions]
         if not names:
             raise RuntimeError("The toolbox exposed no tools. Run diagnose_fabric_iq_connection.py.")
         print(f"Available toolbox tools: {', '.join(names)}")
+        client = FoundryChatClient(
+            project_endpoint=endpoint,
+            model=required_env("AZURE_AI_MODEL_DEPLOYMENT_NAME"),
+            credential=credential,
+        )
+        client.function_invocation_configuration["include_detailed_errors"] = True
         async with Agent(
-            client=FoundryChatClient(
-                project_endpoint=endpoint,
-                model=required_env("AZURE_AI_MODEL_DEPLOYMENT_NAME"),
-                credential=credential,
-            ),
+            client=client,
             instructions=INSTRUCTIONS,
             tools=[toolbox_tool],
         ) as agent:
@@ -129,7 +133,7 @@ if __name__ == "__main__":
     exit_code = 0
     try:
         asyncio.run(main())
-    except* (McpError, ToolException) as errors:
+    except* (MCPError, ToolException) as errors:
         report_oauth_error(errors)
         print(CONSENT_GUIDANCE, file=sys.stderr)
         exit_code = 1

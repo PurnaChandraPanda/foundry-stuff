@@ -47,7 +47,39 @@ The PUT URL is:
 https://management.azure.com{AZURE_AI_PROJECT_ID}/connections/{FABRIC_IQ_CONNECTION_NAME}?api-version=2025-10-01-preview
 ```
 
-## 3. Publish and test a toolbox
+## 3. Direct-client comparison only
+
+```bash
+# Discover raw names and print a ready-to-copy ALLOWED_TOOLS assignment `in .env`.
+python diagnose_fabric_iq_connection.py --tool-source direct
+
+python local_fabriciq_direct_agent.py
+```
+
+This script bypasses the Foundry connection and requests a Fabric bearer token
+for the Azure CLI user. It does **not test the Foundry UserEntraToken connection**. `ALLOWED_TOOLS` applies
+only to this direct-client comparison, not to the toolbox or prompt agent.
+
+
+## 4. Publish and invoke a prompt agent
+
+```bash
+python create_fabric_iq_prompt_agent.py
+python run_fabric_iq_prompt_agent.py --query "What is the sum of Quantity across all shipment records? Distinguish units from shipment count."
+```
+
+This path attaches `FabricIQPreviewTool` **directly** to the prompt agent; it does
+not use the toolbox. The agent references the same UserEntraToken connection.
+`require_approval="never"` disables tool-call approvals, **not OAuth consent**.
+
+If the service returns `oauth_consent_request` response items, the runner prints their
+`consent_link`, and exits with code 2 (authorization is still pending). Complete
+consent, then use the printed command with `--previous-response-id` to resume the
+same response and question. Failed/incomplete responses exit with code 1.
+Successful answers exit with code 0.
+
+
+## 5. Publish and test a toolbox
 
 ```bash
 python create_fabric_iq_toolbox.py
@@ -62,7 +94,6 @@ Use the version printed by the publisher (the examples assume version 1):
 
 ```bash
 python diagnose_fabric_iq_connection.py --tool-source toolbox --toolbox-version 1
-python diagnose_fabric_iq_connection.py --tool-source toolbox --toolbox-version 1 --entity-name MovieRating
 ```
 
 The diagnostic defaults to `--tool-source toolbox`, which goes **through Foundry**.
@@ -86,48 +117,24 @@ Do not combine direct mode with `--toolbox-version`, `--connection-only`, or
 `--setup`. The toolbox runner does not use the direct client's `ALLOWED_TOOLS`.
 
 ```bash
-python local_fabriciq_toolbox_agent.py --toolbox-version 1 --query "Describe MovieRating and its properties."
-python local_fabriciq_toolbox_agent.py --toolbox-version 1 --query "List movies from MovieRating by rating descending."
+python local_fabriciq_toolbox_agent.py --toolbox-version 1 --query "What is the sum of Quantity across all shipment records? Distinguish units from shipment count."
 
-python local_fabriciq_toolbox_agent.py --toolbox-version 1 --query "Return the top 10 movies from MovieRating's backing table, movies_table. Show FILM, YEAR, and RATING. Convert RATING from text to a numeric value, exclude invalid or missing ratings, and sort numerically descending. Execute the query and return actual rows."
+python local_fabriciq_toolbox_agent.py --toolbox-version 1 --query "Group shipments by destination location and show total shipped units, highest first. Include a grand total."
+
+python local_fabriciq_toolbox_agent.py --toolbox-version 1 --query "List every product with its ProductId, SupplierId and supplier name. Include products even if supplier details are missing."
 ```
 
 The runner prints the tools available to the model. If the endpoint still exposes
 only `list_ontology_entities` and `list_ontology_rules`, changing authentication has not added a
 row-query engine. Do not confuse ontology metadata with movie records. 
 
-## 4. Alternatively, publish and invoke a prompt agent
+The toolbox runner enables `include_detailed_errors` on its chat client for
+diagnosing failed tool calls. Exception details are returned to the model, not
+just printed locally; use this only in a trusted diagnostic session. Set
+`client.function_invocation_configuration["include_detailed_errors"]` to `False`
+after troubleshooting. This exposes underlying errors but does not fix a failed
+ontology query.
 
-```bash
-python create_fabric_iq_prompt_agent.py
-python run_fabric_iq_prompt_agent.py --query "Describe MovieRating and its properties."
-```
-
-This path attaches `FabricIQPreviewTool` **directly** to the prompt agent; it does
-not use the toolbox. The agent references the same UserEntraToken connection.
-`require_approval="never"` disables tool-call approvals, **not OAuth consent**.
-
-If the service returns `oauth_consent_request` response items, the runner prints their
-`consent_link`, and exits with code 2 (authorization is still pending). Complete
-consent, then use the printed command with `--previous-response-id` to resume the
-same response and question. Failed/incomplete responses exit with code 1.
-Successful answers exit with code 0.
-
-## 5. Direct-client comparison only
-
-```bash
-# Discover raw names and print a ready-to-copy ALLOWED_TOOLS assignment `in .env`.
-python diagnose_fabric_iq_connection.py --tool-source direct
-
-# Optionally execute the entity metadata tool directly.
-python diagnose_fabric_iq_connection.py --tool-source direct --entity-name MovieRating
-
-python local_fabriciq_direct_agent.py
-```
-
-This script bypasses the Foundry connection and requests a Fabric bearer token
-for the Azure CLI user. It does **not test the Foundry UserEntraToken connection**. `ALLOWED_TOOLS` applies
-only to this direct-client comparison, not to the toolbox or prompt agent.
 
 ## References
 

@@ -117,8 +117,11 @@ def main() -> int:
                     extra_body={"agent_reference": {"name": agent_name, "type": "agent_reference"}},
                 )
             else:
+                conversation_id = openai_client.conversations.create().id
+
                 response = openai_client.responses.create(
                     input=args.query,
+                    conversation=conversation_id,
                     tool_choice="required",
                     extra_body={"agent_reference": {"name": agent_name, "type": "agent_reference"}},
                 )
