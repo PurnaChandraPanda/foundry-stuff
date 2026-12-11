@@ -2,10 +2,13 @@ import asyncio
 import json
 import os
 
+import httpx2
 from agent_framework import Agent, MCPStreamableHTTPTool
 from agent_framework.foundry import FoundryChatClient
 from azure.identity import ClientSecretCredential
 from dotenv import load_dotenv
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
 
 from fabric_iq_config import resolve_server_url
 
@@ -40,15 +43,30 @@ async def main() -> None:
             ).token
             return {"Authorization": f"Bearer {token}"}
 
-        async with MCPStreamableHTTPTool(
-            name="fabric_iq",
-            url=resolve_server_url(),
-            header_provider=fabric_headers,
-            load_prompts=False,
-            allowed_tools=allowed_tools,
-            approval_mode="never_require",
-            request_timeout=180,
-        ) as fabric_tool:
+        async def authorize_request(request: httpx2.Request) -> None:
+            request.headers.update(fabric_headers({}))
+
+        async with (
+            httpx2.AsyncClient(
+                timeout=180.0,
+                event_hooks={"request": [authorize_request]},
+            ) as http_client,
+            Client(
+                server=streamable_http_client(
+                    resolve_server_url(), http_client=http_client,
+                ),
+                mode="legacy",
+                read_timeout_seconds=180,
+            ) as mcp_client,
+            MCPStreamableHTTPTool(
+                name="fabric_iq",
+                mcp_client=mcp_client,
+                load_prompts=False,
+                allowed_tools=allowed_tools,
+                approval_mode="never_require",
+                tool_result_content="both",
+            ) as fabric_tool,
+        ):
             tool_names = [tool.name for tool in fabric_tool.functions]
             if not tool_names:
                 raise RuntimeError(
@@ -77,8 +95,7 @@ async def main() -> None:
                 tools=[fabric_tool],
             ) as agent:
                 result = await agent.run(
-                    "Which month had the highest travel rides, "
-                    "and which month had the lowest?"
+                    "What is the sum of Quantity across all shipment records? Distinguish units from shipment count."
                 )
                 print(result.text)
 

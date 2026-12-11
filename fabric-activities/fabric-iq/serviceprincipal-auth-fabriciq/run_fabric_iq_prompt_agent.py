@@ -18,7 +18,7 @@ load_dotenv()
 
 PROJECT_ENDPOINT = os.environ.get("AZURE_AI_PROJECT_ENDPOINT")
 AGENT_NAME = os.environ.get("FABRIC_IQ_AGENT_NAME")
-QUERY = "which month had highest travel rides and which month had lowest"
+QUERY = "What is the sum of Quantity across all shipment records? Distinguish units from shipment count."
 
 
 def _explain_fabric_iq_error(error: BadRequestError) -> None:

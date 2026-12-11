@@ -42,7 +42,7 @@ INSTRUCTIONS = (
     "data the tool returns and state the numbers you used."
 )
 
-DEFAULT_QUERY = "which month had highest travel rides and which month had lowest"
+DEFAULT_QUERY = "What is the sum of Quantity across all shipment records? Distinguish units from shipment count."
 
 
 def latest_toolbox_version(credential: ClientSecretCredential) -> str:
@@ -87,7 +87,9 @@ async def run_agent(credential: ClientSecretCredential, version: str, query: str
     # "Attempted to exit cancel scope in a different task than it was entered in"
     # during interpreter teardown.
     async with (
-        FoundryToolbox(credential, url=url) as toolbox_tool,
+        FoundryToolbox(credential, url=url,
+                              tool_result_content="content_only",
+                              request_timeout=180, timeout=180) as toolbox_tool,
         Agent(
             # FoundryChatClient resolves the model when it is constructed, so the
             # deployment name belongs here rather than on Agent.
