@@ -97,10 +97,26 @@ This path attaches `FabricIQPreviewTool` **directly** to the prompt agent; it do
 not use the toolbox. The agent references the same UserEntraToken connection.
 `require_approval="never"` disables tool-call approvals, **not OAuth consent**.
 
+The invocation runner uses `ClientSecretCredential` with `TENANT_ID`, `CLIENT_ID`
+and `CLIENT_SECRET` for Foundry requests, including resumed responses. It never
+falls back to the Azure CLI user. The SP needs Foundry agent-invocation access.
+This changes the calling identity, not the published agent definition or the
+connection's `UserEntraToken` authentication; app-only forwarding must be
+supported separately.
+
+The agent-creation script also uses `ClientSecretCredential` with these same
+three settings for connection verification and publishing a new agent version.
+The SP needs connection-read permission and Foundry agent-write permission.
+There is no Azure CLI identity fallback; existing instructions, model selection
+and tool/connection bindings are preserved.
+
 If the service returns `oauth_consent_request` response items, the runner prints their
-`consent_link`, and exits with code 2 (authorization is still pending). Complete
-consent, then use the printed command with `--previous-response-id` to resume the
-same response and question. Failed/incomplete responses exit with code 1.
+`consent_link`, and exits with code 2 (authorization is still pending). A
+client-credentials SP cannot complete interactive user consent: verify the
+connection's supported authentication rather than signing in as a different
+human user. If authorization is resolved for the same caller/connection, use
+the printed `--previous-response-id` command to resume the same response and
+question. Failed/incomplete responses exit with code 1.
 Successful answers exit with code 0.
 
 

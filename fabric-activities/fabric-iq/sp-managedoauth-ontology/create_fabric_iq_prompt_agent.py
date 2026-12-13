@@ -11,7 +11,7 @@ import os
 
 from azure.ai.projects import AIProjectClient
 from azure.ai.projects.models import FabricIQPreviewTool, PromptAgentDefinition
-from azure.identity import AzureCliCredential
+from azure.identity import ClientSecretCredential
 
 from fabric_iq_config import resolve_item_type, resolve_server_url
 from fabric_iq_oauth import load_environment, required_env, verify_user_entra_connection
@@ -71,7 +71,11 @@ def main() -> None:
         raise ValueError("FABRIC_IQ_CONNECTION_NAME is required.")
 
     with (
-        AzureCliCredential(tenant_id=required_env("TENANT_ID")) as credential,
+        ClientSecretCredential(
+            tenant_id=required_env("TENANT_ID"),
+            client_id=required_env("CLIENT_ID"),
+            client_secret=required_env("CLIENT_SECRET"),
+        ) as credential,
         AIProjectClient(endpoint=PROJECT_ENDPOINT, credential=credential) as project,
     ):
         connection_id = verify_user_entra_connection(credential)

@@ -6,11 +6,11 @@ import shlex
 import sys
 
 from azure.ai.projects import AIProjectClient
-from azure.identity import AzureCliCredential
+from azure.identity import ClientSecretCredential
 from openai import APIStatusError
 from openai.types.responses import Response
 
-from fabric_iq_oauth import CONSENT_GUIDANCE, load_environment, required_env
+from fabric_iq_oauth import load_environment, required_env
 
 # Fabric responses contain citation markers (e.g. U+3010) that the default
 # Windows console encoding (cp1252) cannot encode, which would crash on print.
@@ -20,6 +20,12 @@ if hasattr(sys.stdout, "reconfigure"):
 
 load_environment()
 DEFAULT_QUERY = "Describe MovieRating using the ontology entity metadata tool."
+CONSENT_GUIDANCE = (
+    "This runner authenticates as a service principal using client credentials, "
+    "which cannot complete interactive user consent. The configured UserEntraToken "
+    "connection is unchanged; verify that its runtime authentication supports this caller. "
+    "Do not switch to a different human identity to complete consent for the SP."
+)
 
 
 def _explain_fabric_iq_error(error: APIStatusError) -> None:
@@ -58,7 +64,7 @@ def _explain_fabric_iq_error(error: APIStatusError) -> None:
         )
     elif error.status_code in (401, 403):
         print(
-            "Check the signed-in user's tenant, Foundry permissions, OAuth consent,\n"
+            "Check the service principal's tenant, Foundry permissions, connection authentication,\n"
             "and access to the Fabric ontology and each underlying source.",
             file=sys.stderr,
         )
@@ -73,10 +79,11 @@ def report_response(response: Response, query: str) -> int:
             link = data.get("consent_link")
             if not isinstance(link, str) or not link.startswith("https://"):
                 raise ValueError("Foundry returned an OAuth consent request without a valid HTTPS link.")
-            print(f"Review and open this consent URL as the Azure CLI user:\n{link}")
+            print(f"Foundry returned a delegated OAuth consent request:\n{link}")
             needs_consent = True
     if needs_consent:
-        print("After completing consent, resume with:")
+        print(CONSENT_GUIDANCE, file=sys.stderr)
+        print("If authorization is resolved for the same caller and connection, resume with:")
         print(shlex.join([
             "python", "run_fabric_iq_prompt_agent.py",
             "--previous-response-id", response.id, "--query", query,
@@ -105,7 +112,11 @@ def main() -> int:
     agent_name = required_env("FABRIC_IQ_AGENT_NAME")
     try:
         with (
-            AzureCliCredential(tenant_id=required_env("TENANT_ID")) as credential,
+            ClientSecretCredential(
+                tenant_id=required_env("TENANT_ID"),
+                client_id=required_env("CLIENT_ID"),
+                client_secret=required_env("CLIENT_SECRET"),
+            ) as credential,
             AIProjectClient(endpoint=endpoint, credential=credential) as project,
             project.get_openai_client() as openai_client,
         ):
