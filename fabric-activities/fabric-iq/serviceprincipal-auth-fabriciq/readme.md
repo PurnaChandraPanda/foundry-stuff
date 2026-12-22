@@ -67,9 +67,6 @@ answers and structured results/references. This prevents structured metadata
 from replacing an answer returned in the MCP text content. It does not grant
 data-source permissions or generate results absent from the tool response.
 
-Offline regression tests (no credentials or live Fabric/model calls):
-`python -m unittest test_local_fabriciq_direct_agent.py`.
-
 Set `ALLOWED_TOOLS` to a JSON array of exact names from the diagnostic:
 
 ```bash
