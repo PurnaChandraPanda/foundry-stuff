@@ -2,7 +2,7 @@
 Activties are planned for local or prompt agents into Fabric data agent via Fabric IQ MCP - for SP as authenticated user on client side. The authentication flow would be like following.
 
 ```
-[for SP user local or prompt agent] -> [toolbox] -> [fabric iq mcp server] -> [fabric data agent]
+[for SP user local or prompt agent] -> [tool server] -> [fabric iq mcp server] -> [fabric data agent]
 ```
 
 As a pre-requisite, confirm that the SP user has `Foundry User` role on Foundry account/ project levels. Also, for data agent access case, confirm that SP user has at least `contributor` role at Fabric workspace level.
