@@ -97,7 +97,7 @@ python local_fabriciq_toolbox_agent.py --query "Group shipments by destination l
 python local_fabriciq_toolbox_agent.py --toolbox-version 1
 ```
 
-## 6. Prompt agent calling Foundry Toolbox
+## 6. Prompt agent calling Fabric IQ Tool
 
 ```bash
 # Create Fabric IQ prompt agent with SP in use
